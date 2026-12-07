@@ -468,13 +468,16 @@ em{font-family:var(--f-s);font-style:italic;font-weight:400;color:var(--gold);te
 .coll__head{margin-bottom:34px}
 .spheres{margin-top:48px}
 
-/* yard: faster, hover-to-zoom */
-.yard{margin-top:50px;padding:50px 0}
-.yard__card{transition:transform .5s var(--ease),filter .5s,z-index 0s linear .5s}
-.yard__card img{transition:all .6s var(--ease)}
-.yard__card:hover{transform:translateY(-14px) scale(1.14);z-index:5;transition:transform .5s var(--ease),filter .5s,z-index 0s}
-.yard__card:hover img{filter:saturate(1.1) contrast(1.05) brightness(1.02)}
-.yard:hover .yard__strip{animation-play-state:paused}
+/* yard: much faster, hover pops the card forward out of the strip (3D) */
+.yard{margin-top:50px;padding:120px 0 140px;perspective:1800px;perspective-origin:50% 40%}
+.yard__strip{transform-style:preserve-3d}
+.yard__card{transition:transform .6s var(--ease),filter .6s,box-shadow .6s,z-index 0s linear .6s;will-change:transform;transform-origin:center 70%}
+.yard__card img{transition:transform .8s var(--ease),filter .6s}
+.yard__card:hover{transform:translate3d(0,-110px,340px) scale(1.5) rotateX(8deg);z-index:50;box-shadow:0 120px 120px -20px rgba(0,0,0,.95),0 0 0 2px var(--gold),0 0 90px rgba(200,164,106,.35);transition:transform .55s var(--ease),filter .55s,box-shadow .55s,z-index 0s}
+.yard__card:hover img{filter:saturate(1.2) contrast(1.1) brightness(1.12);transform:scale(1.08)}
+.yard__strip:has(.yard__card:hover) .yard__card:not(:hover){filter:brightness(.4) saturate(.5) blur(1px);transform:scale(.88) translateZ(-60px)}
+.yard__card:hover b{font-size:13.5px;letter-spacing:.2em}
+.yard__card:hover s{background:var(--gold);color:#1A1715;border-color:var(--gold)}
 
 /* apps: tight */
 .apps{padding-top:calc(var(--pad) * .6)}

@@ -220,7 +220,7 @@
     ["Bathrooms & vanities","Vanity tops, shower walls and floors in stone that handles water every day.",                     "verde",        px("6587859",  1600)],
     ["Staircases",          "Treads and risers cut to the step, with bullnose or chamfered edges.",                            "kashmir-white",px("13821521", 1600)],
     ["Wall cladding",       "Feature walls, TV walls and facades in book-matched slabs.",                                      "portoro",      px("6957081",  1600)],
-    ["Sink installation",   "Undermount and top-mount sinks fitted into the counter we install.",                              "tan-brown",    px("7515855",  1600)]
+    ["Sink installation",   "Undermount and top-mount sinks fitted into the counter we install.",                              "tan-brown",    px("3214064",  1600)]
   ];
   var track = $("#apps-track");
   track.innerHTML = APPS.map(function (a, i) {
@@ -271,7 +271,7 @@
     gsap.ticker.add(function (t, dt) {
       if (paused || !yard.isConnected) return;
       var rect = yard.getBoundingClientRect(); if (rect.top > innerHeight || rect.bottom < 0) return;
-      yx -= 1.2 * dt / 16; var half = ym / 2; if (yx <= -half) yx += half;
+      yx -= 3.2 * dt / 16; var half = ym / 2; if (yx <= -half) yx += half;
       yard.style.transform = "translate3d(" + yx + "px,0,0)";
     });
     // double the cards so the loop is seamless
