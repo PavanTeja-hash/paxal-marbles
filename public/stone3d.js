@@ -5,12 +5,37 @@ import { RoomEnvironment } from "./vendor/RoomEnvironment.js";
 const PX = window.PX || {};
 const touchy = !!PX.touchy, reduce = !!PX.reduce;
 const DPR = Math.min(devicePixelRatio || 1, touchy ? 1.5 : 2);
-const loader = new THREE.TextureLoader();
+const loader = new THREE.TextureLoader(); loader.crossOrigin = "anonymous";
 const cache = {};
+
+/* real stone close-up photos from Pexels — photographic realism for the 3D scenes.
+   Fall back to the local procedural tex if Pexels blocks or fails. */
+const REMOTE = {
+  "statuario":        "14583331", // white marble veins
+  "black-galaxy":     "6788584",  // dark granite
+  "kashmir-white":    "2455119",  // light granite
+  "calacatta-quartz": "11949659", // marble-like soft veins
+  "portoro":          "36327398", // black with veins
+  "tan-brown":        "29252871", // warm granite
+  "verde":            "30920043", // green marble
+  "honey-onyx":       "11285520"  // amber onyx
+};
+function loadURL(url) {
+  return new Promise((res) => loader.load(url, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; res(t); }, undefined, () => res(null)));
+}
 function tex(k, small) {
   const key = k + (small ? "-s" : "");
   if (!cache[key]) {
-    cache[key] = new Promise((res) => loader.load("tex/" + key + ".jpg", (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }, undefined, () => res(null)));
+    cache[key] = (async () => {
+      // try the real photo first (unless we want the small swatch variant)
+      if (!small && REMOTE[k]) {
+        const w = 1200;
+        const t = await loadURL("https://images.pexels.com/photos/" + REMOTE[k] + "/pexels-photo-" + REMOTE[k] + ".jpeg?auto=compress&cs=tinysrgb&w=" + w);
+        if (t) return t;
+      }
+      // fall back to the local procedural texture
+      return loadURL("tex/" + key + ".jpg");
+    })();
   }
   return cache[key];
 }
@@ -21,9 +46,21 @@ function makeRenderer(canvas) {
   return r;
 }
 function stoneMat(map, rough) {
-  return new THREE.MeshPhysicalMaterial({ map, roughness: rough ?? .22, metalness: 0, clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: 1.1 });
+  const m = new THREE.MeshPhysicalMaterial({
+    map, roughness: rough ?? .18, metalness: .02,
+    clearcoat: 1, clearcoatRoughness: .04,
+    envMapIntensity: 1.6,
+    reflectivity: .55,
+    sheen: .15, sheenColor: new THREE.Color(0xffe8c4), sheenRoughness: .4
+  });
+  if (map) { m.bumpMap = map; m.bumpScale = .035; }
+  return m;
 }
-function edgeMat(map) { const m = stoneMat(map, .5); m.color = new THREE.Color(0xb9b2a8); return m; }
+function edgeMat(map) {
+  const m = new THREE.MeshPhysicalMaterial({ map, roughness: .55, metalness: .02, clearcoat: .4, envMapIntensity: .9 });
+  m.color = new THREE.Color(0xb9b2a8);
+  return m;
+}
 function slabGeo(w, h, d) {
   // a slab with softly rounded corners, extruded
   const r = Math.min(w, h) * .04, s = new THREE.Shape();
@@ -47,11 +84,12 @@ async function initHero() {
   const renderer = makeRenderer(canvas);
   const scene = new THREE.Scene();
   const pm = new THREE.PMREMGenerator(renderer);
-  scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
+  scene.environment = pm.fromScene(new RoomEnvironment(), .03).texture;
   const cam = new THREE.PerspectiveCamera(34, 1, .1, 100); cam.position.set(0, 0, 14);
-  const key = new THREE.DirectionalLight(0xfff1dc, 2.4); key.position.set(-4, 6, 8); scene.add(key);
-  const rim = new THREE.DirectionalLight(0xc8a46a, 2.2); rim.position.set(6, -2, -6); scene.add(rim);
-  scene.add(new THREE.AmbientLight(0xffffff, .15));
+  const key = new THREE.DirectionalLight(0xfff1dc, 2.8); key.position.set(-4, 6, 8); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xc8a46a, 2.4); rim.position.set(6, -2, -6); scene.add(rim);
+  const fill = new THREE.PointLight(0xffdca8, 1.2, 30); fill.position.set(0, -3, 6); scene.add(fill);
+  scene.add(new THREE.AmbientLight(0xffffff, .18));
 
   const LAYOUT = [
     // key, kind, x, y, z, rx, ry, rz, scale
@@ -211,9 +249,96 @@ async function initViewer() {
   if (PX.STONES) PX.viewerSet(PX.STONES[0].k);
 }
 
+/* =========================================================
+   ABOUT: four stones (one per family) slowly turning
+   ========================================================= */
+async function initAbout() {
+  const canvas = document.getElementById("about-3d"); if (!canvas) return;
+  const box = canvas.parentElement;
+  const renderer = makeRenderer(canvas);
+  const scene = new THREE.Scene();
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), .03).texture;
+  const cam = new THREE.PerspectiveCamera(32, 1, .1, 60); cam.position.set(0, .4, 11);
+  const key = new THREE.DirectionalLight(0xfff1dc, 2.6); key.position.set(-4, 5, 7); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xc8a46a, 2.0); rim.position.set(5, -2, -5); scene.add(rim);
+  scene.add(new THREE.AmbientLight(0xffffff, .22));
+
+  const KEYS = ["statuario", "black-galaxy", "calacatta-quartz", "honey-onyx"];
+  const slabG = slabGeo(2.2, 2.8, .18);
+  const items = [];
+  const maps = await Promise.all(KEYS.map((k) => tex(k, false)));
+  KEYS.forEach((k, i) => {
+    const m = new THREE.Mesh(slabG, [stoneMat(maps[i]), edgeMat(maps[i])]);
+    const x = (i - 1.5) * 3.2;
+    m.position.set(x, 0, 0); m.rotation.set(-.08, .18, -.03);
+    m.userData = { k, baseX: x, baseY: 0, ph: i * 1.2, spin: 0, focus: 0 };
+    scene.add(m); items.push(m);
+  });
+
+  // shadow pad
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(14, 3), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .4 }));
+  shadow.position.y = -2.1; shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
+
+  let W = 1, H = 1;
+  function size() {
+    W = box.clientWidth; H = box.clientHeight; renderer.setSize(W, H, false); cam.aspect = W / H;
+    cam.position.z = W < 700 ? 15 : 11; cam.updateProjectionMatrix();
+  }
+  size(); addEventListener("resize", size);
+
+  // focus a stone
+  let focusIdx = 0, focusT = 0;
+  PX.aboutFocus = (k) => {
+    const n = KEYS.indexOf(k); if (n < 0) return;
+    focusIdx = n;
+    items.forEach((m, i) => { m.userData.focus = (i === n ? 1 : 0); });
+  };
+
+  // drag spin on the whole row
+  let drag = null, groupSpin = 0, groupVel = 0;
+  canvas.addEventListener("pointerdown", (e) => { drag = e.clientX; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove", (e) => {
+    if (drag === null) return;
+    const d = e.clientX - drag; groupVel = d * .003; drag = e.clientX;
+  });
+  canvas.addEventListener("pointerup", () => { drag = null; });
+  canvas.addEventListener("click", (e) => {
+    const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+    const n = Math.max(0, Math.min(3, Math.floor(x * 4)));
+    const btn = document.querySelectorAll("#cells-list button")[n]; if (btn) btn.click();
+  });
+
+  let vis = false;
+  new IntersectionObserver((e) => { vis = e[0].isIntersecting; if (vis) loop(); }).observe(box);
+  const clock = new THREE.Clock(); let running = false;
+  function loop() {
+    if (running) return; running = true;
+    (function f() {
+      if (!vis) { running = false; return; }
+      const t = clock.getElapsedTime();
+      groupSpin += groupVel; groupVel *= .93;
+      items.forEach((m, i) => {
+        const u = m.userData;
+        const scale = 1 + u.focus * .18;
+        m.scale.setScalar(scale + (m.scale.x - (scale)) * .85);
+        m.position.x = u.baseX + Math.sin(t * .3 + u.ph) * .06 + u.focus * (-u.baseX * .2);
+        m.position.y = u.baseY + Math.sin(t * .5 + u.ph) * .14 + u.focus * .2;
+        m.position.z = u.focus * 1.5;
+        m.rotation.x = -.08 + Math.sin(t * .35 + u.ph) * .05;
+        m.rotation.y = .18 + groupSpin + Math.sin(t * .22 + u.ph) * .25 + u.focus * .15;
+        m.rotation.z = -.03 + Math.sin(t * .4 + u.ph) * .03;
+      });
+      renderer.render(scene, cam);
+      requestAnimationFrame(f);
+    })();
+  }
+}
+
 if (glOK()) {
   initHero().catch((e) => { console.warn(e); if (PX.onReady) PX.onReady(); });
   initViewer().catch((e) => console.warn(e));
+  initAbout().catch((e) => console.warn(e));
 } else {
   document.body.classList.add("no-gl");
   if (PX.onReady) PX.onReady();
