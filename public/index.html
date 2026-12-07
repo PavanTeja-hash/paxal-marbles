@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://images.pexels.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"HomeAndConstructionBusiness","name":"PAXAL Marbles and Granites","address":{"@type":"PostalAddress","streetAddress":"85/6, 80 Feet Road, behind Manyata Tech Park, Jakkur","addressLocality":"Bengaluru","postalCode":"560064","addressCountry":"IN"},"geo":{"@type":"GeoCoordinates","latitude":13.0708895,"longitude":77.608996}}</script>
 </head>
 <body class="is-loading">
@@ -73,18 +73,24 @@
       </dl>
     </div>
   </div>
-  <div class="wrap cells">
-    <div class="cells__stage">
-      <canvas class="cells__3d" id="about-3d" aria-hidden="true"></canvas>
-      <p class="cells__hint">Drag &middot; click a stone</p>
-      <p class="cells__tag" id="cells-tag">Statuario &middot; Marble</p>
+</section>
+
+<section class="break" aria-label="Test the stones">
+  <div class="break__head wrap">
+    <div><p class="kicker">Test the stone</p><h3 class="break__h">Grab the hammer. <em>Break it open.</em></h3></div>
+    <p class="break__lede">Click any block. Every stone has a quality you can't see from the top. Hit it and see what is inside.</p>
+  </div>
+  <div class="break__stage">
+    <canvas class="break__3d" id="break-3d" aria-hidden="true"></canvas>
+    <div class="break__cursor" id="break-cursor" aria-hidden="true">
+      <svg viewBox="0 0 48 48"><path d="M30 6l12 12-4 4-4-4-16 16-5 5-7-7 5-5 16-16-4-4z" fill="#C8A46A" stroke="#1A1715" stroke-width="1.5" stroke-linejoin="round"/></svg>
     </div>
-    <div class="cells__list" id="cells-list" role="tablist" aria-label="Four families we stock">
-      <button type="button" role="tab" aria-selected="true" data-k="statuario"><span class="sw" style="--sw:url(tex/statuario-s.jpg)"></span><span><b>Marble</b><small>Classic grain</small></span></button>
-      <button type="button" role="tab" data-k="black-galaxy"><span class="sw" style="--sw:url(tex/black-galaxy-s.jpg)"></span><span><b>Granite</b><small>Hard-wearing</small></span></button>
-      <button type="button" role="tab" data-k="calacatta-quartz"><span class="sw" style="--sw:url(tex/calacatta-quartz-s.jpg)"></span><span><b>Quartz</b><small>No sealing</small></span></button>
-      <button type="button" role="tab" data-k="honey-onyx"><span class="sw" style="--sw:url(tex/honey-onyx-s.jpg)"></span><span><b>Onyx</b><small>Backlit glow</small></span></button>
+    <div class="break__card" id="break-card" aria-live="polite">
+      <p class="break__card-k mono" id="bc-fam">Granite</p>
+      <h4 class="break__card-n" id="bc-name">Black Galaxy</h4>
+      <dl class="break__card-dl" id="bc-dl"></dl>
     </div>
+    <p class="break__hint mono">Click a stone to break it &middot; hover to inspect</p>
   </div>
 </section>
 
@@ -92,7 +98,7 @@
   <div class="wrap coll__head">
     <div><p class="kicker">The collection</p><h2 id="coll-title" class="h2">Pick a stone.</h2></div>
     <div class="coll__filters" id="coll-filters" role="tablist" aria-label="Stone families">
-      <button type="button" role="tab" aria-selected="true" data-f="all">All 8 stones</button><button type="button" role="tab" data-f="Granite">Granite</button><button type="button" role="tab" data-f="Marble">Marble</button><button type="button" role="tab" data-f="Quartz">Quartz</button><button type="button" role="tab" data-f="Onyx">Onyx</button>
+      <button type="button" role="tab" data-f="Granite">Granite</button><button type="button" role="tab" data-f="Marble">Marble</button><button type="button" role="tab" data-f="Quartz">Quartz</button><button type="button" role="tab" data-f="Onyx">Onyx</button>
     </div>
   </div>
   <div class="wrap coll__x">
@@ -108,6 +114,7 @@
       <p class="spec__desc" id="spec-desc"></p>
       <dl class="spec__dl" id="spec-dl"></dl>
       <a class="btn btn--gold" href="#contact" id="spec-cta">Ask for this stone</a>
+      <div class="spec__chunk" aria-hidden="true"><canvas class="spec__3d" id="spec-3d"></canvas></div>
     </div>
   </div>
   <ul class="wrap spheres" id="spheres" aria-label="Stones"></ul>
@@ -118,14 +125,14 @@
       <p class="yard__meta"><i></i>Updated today &middot; stock varies, call to confirm</p>
     </div>
     <div class="yard__strip" id="yard-strip">
-      <a class="yard__card" href="#contact"><img loading="lazy" decoding="async" alt="Statuario marble slab" src="https://images.pexels.com/photos/14583331/pexels-photo-14583331.jpeg?auto=compress&cs=tinysrgb&w=900"><s>In stock</s><b>Statuario &middot; 3 slabs</b></a>
-      <a class="yard__card" href="#contact"><img loading="lazy" decoding="async" alt="Black Galaxy granite" src="https://images.pexels.com/photos/33962544/pexels-photo-33962544.jpeg?auto=compress&cs=tinysrgb&w=900"><s>In stock</s><b>Black Galaxy &middot; 5 slabs</b></a>
-      <a class="yard__card" href="#contact"><img loading="lazy" decoding="async" alt="Kashmir White granite" src="https://images.pexels.com/photos/2455119/pexels-photo-2455119.jpeg?auto=compress&cs=tinysrgb&w=900"><s>Low stock</s><b>Kashmir White &middot; 1 slab</b></a>
-      <a class="yard__card" href="#contact"><img loading="lazy" decoding="async" alt="Calacatta quartz" src="https://images.pexels.com/photos/12956025/pexels-photo-12956025.jpeg?auto=compress&cs=tinysrgb&w=900"><s>Order</s><b>Calacatta Quartz</b></a>
-      <a class="yard__card" href="#contact"><img loading="lazy" decoding="async" alt="Nero Portoro marble" src="https://images.pexels.com/photos/36327398/pexels-photo-36327398.jpeg?auto=compress&cs=tinysrgb&w=900"><s>In stock</s><b>Nero Portoro &middot; 2 slabs</b></a>
-      <a class="yard__card" href="#contact"><img loading="lazy" decoding="async" alt="Tan Brown granite" src="https://images.pexels.com/photos/29252871/pexels-photo-29252871.jpeg?auto=compress&cs=tinysrgb&w=900"><s>In stock</s><b>Tan Brown &middot; 4 slabs</b></a>
-      <a class="yard__card" href="#contact"><img loading="lazy" decoding="async" alt="Verde Guatemala marble" src="https://images.pexels.com/photos/30920043/pexels-photo-30920043.jpeg?auto=compress&cs=tinysrgb&w=900"><s>In stock</s><b>Verde Guatemala &middot; 2 slabs</b></a>
-      <a class="yard__card" href="#contact"><img loading="lazy" decoding="async" alt="Honey Onyx" src="https://images.pexels.com/photos/11285520/pexels-photo-11285520.jpeg?auto=compress&cs=tinysrgb&w=900"><s>Order</s><b>Honey Onyx</b></a>
+      <a class="yard__card" href="#contact"><img loading="lazy" decoding="async" alt="Statuario marble slab" src="https://images.pexels.com/photos/14583331/pexels-photo-14583331.jpeg?auto=compress&cs=tinysrgb&w=900" onerror="this.src='tex/statuario.jpg'"><s>In stock</s><b>Statuario &middot; 3 slabs</b></a>
+      <a class="yard__card" href="#contact"><img loading="lazy" decoding="async" alt="Black Galaxy granite" src="https://images.pexels.com/photos/6788584/pexels-photo-6788584.jpeg?auto=compress&cs=tinysrgb&w=900" onerror="this.src='tex/black-galaxy.jpg'"><s>In stock</s><b>Black Galaxy &middot; 5 slabs</b></a>
+      <a class="yard__card" href="#contact"><img loading="lazy" decoding="async" alt="Kashmir White granite" src="https://images.pexels.com/photos/2455119/pexels-photo-2455119.jpeg?auto=compress&cs=tinysrgb&w=900" onerror="this.src='tex/kashmir-white.jpg'"><s>Low stock</s><b>Kashmir White &middot; 1 slab</b></a>
+      <a class="yard__card" href="#contact"><img loading="lazy" decoding="async" alt="Calacatta quartz" src="https://images.pexels.com/photos/11949659/pexels-photo-11949659.jpeg?auto=compress&cs=tinysrgb&w=900" onerror="this.src='tex/calacatta-quartz.jpg'"><s>Order</s><b>Calacatta Quartz</b></a>
+      <a class="yard__card" href="#contact"><img loading="lazy" decoding="async" alt="Nero Portoro marble" src="https://images.pexels.com/photos/36327398/pexels-photo-36327398.jpeg?auto=compress&cs=tinysrgb&w=900" onerror="this.src='tex/portoro.jpg'"><s>In stock</s><b>Nero Portoro &middot; 2 slabs</b></a>
+      <a class="yard__card" href="#contact"><img loading="lazy" decoding="async" alt="Tan Brown granite" src="https://images.pexels.com/photos/3847496/pexels-photo-3847496.jpeg?auto=compress&cs=tinysrgb&w=900" onerror="this.src='tex/tan-brown.jpg'"><s>In stock</s><b>Tan Brown &middot; 4 slabs</b></a>
+      <a class="yard__card" href="#contact"><img loading="lazy" decoding="async" alt="Verde Guatemala marble" src="https://images.pexels.com/photos/4863013/pexels-photo-4863013.jpeg?auto=compress&cs=tinysrgb&w=900" onerror="this.src='tex/verde.jpg'"><s>In stock</s><b>Verde Guatemala &middot; 2 slabs</b></a>
+      <a class="yard__card" href="#contact"><img loading="lazy" decoding="async" alt="Honey Onyx" src="https://images.pexels.com/photos/3735605/pexels-photo-3735605.jpeg?auto=compress&cs=tinysrgb&w=900" onerror="this.src='tex/honey-onyx.jpg'"><s>Order</s><b>Honey Onyx</b></a>
     </div>
   </div>
 </section>
@@ -206,12 +213,13 @@
       <a class="link rev__link" href="https://www.google.com/maps?q=13.0708895,77.608996" target="_blank" rel="noopener">Read all on Google &nearr;</a>
     </div>
     <div class="rev__q">
+      <div class="rev__stone" aria-hidden="true"><canvas id="rev-3d"></canvas></div>
       <div class="quotes" id="quotes">
-        <blockquote class="quote is-on"><p>&ldquo;Good collection, good price and good service.&rdquo;</p><footer><span class="av">R</span><span class="nm">Ravi K.</span><span class="fr">Local guide &middot; 2 months ago</span></footer></blockquote>
-        <blockquote class="quote"><p>&ldquo;Very good people, good selection available, very reasonable price.&rdquo;</p><footer><span class="av">A</span><span class="nm">Anita S.</span><span class="fr">Google review &middot; 4 months ago</span></footer></blockquote>
-        <blockquote class="quote"><p>&ldquo;You should feel lucky if you get to deal with Pratham or his father.&rdquo;</p><footer><span class="av">S</span><span class="nm">Suresh M.</span><span class="fr">Google review &middot; 6 months ago</span></footer></blockquote>
-        <blockquote class="quote"><p>&ldquo;Walked through the yard, picked the exact slab for our kitchen. Fitted a week later, perfect.&rdquo;</p><footer><span class="av">D</span><span class="nm">Deepa R.</span><span class="fr">Google review &middot; 3 months ago</span></footer></blockquote>
-        <blockquote class="quote"><p>&ldquo;Honest advice. They told us which stone would hold up for our stairs and which wouldn't.&rdquo;</p><footer><span class="av">V</span><span class="nm">Vikram P.</span><span class="fr">Google review &middot; 1 month ago</span></footer></blockquote>
+        <blockquote class="quote is-on" data-stone="black-galaxy"><p>&ldquo;Good collection, good price and good service.&rdquo;</p><footer><span class="av">R</span><span class="nm">Ravi K.</span><span class="fr">Local guide &middot; 2 months ago</span></footer></blockquote>
+        <blockquote class="quote" data-stone="statuario"><p>&ldquo;Very good people, good selection available, very reasonable price.&rdquo;</p><footer><span class="av">A</span><span class="nm">Anita S.</span><span class="fr">Google review &middot; 4 months ago</span></footer></blockquote>
+        <blockquote class="quote" data-stone="kashmir-white"><p>&ldquo;You should feel lucky if you get to deal with Pratham or his father.&rdquo;</p><footer><span class="av">S</span><span class="nm">Suresh M.</span><span class="fr">Google review &middot; 6 months ago</span></footer></blockquote>
+        <blockquote class="quote" data-stone="tan-brown"><p>&ldquo;Walked through the yard, picked the exact slab for our kitchen. Fitted a week later, perfect.&rdquo;</p><footer><span class="av">D</span><span class="nm">Deepa R.</span><span class="fr">Google review &middot; 3 months ago</span></footer></blockquote>
+        <blockquote class="quote" data-stone="portoro"><p>&ldquo;Honest advice. They told us which stone would hold up for our stairs and which wouldn't.&rdquo;</p><footer><span class="av">V</span><span class="nm">Vikram P.</span><span class="fr">Google review &middot; 1 month ago</span></footer></blockquote>
       </div>
       <div class="rev__bars" id="rev-bars"><button type="button" aria-label="Review 1"><i></i></button><button type="button" aria-label="Review 2"><i></i></button><button type="button" aria-label="Review 3"><i></i></button><button type="button" aria-label="Review 4"><i></i></button><button type="button" aria-label="Review 5"><i></i></button></div>
     </div>
@@ -265,7 +273,7 @@
 <script src="vendor/gsap.min.js"></script>
 <script src="vendor/ScrollTrigger.min.js"></script>
 <script src="vendor/lenis.min.js"></script>
-<script src="script.js?v=3"></script>
-<script type="module" src="stone3d.js?v=3"></script>
+<script src="script.js?v=4"></script>
+<script type="module" src="stone3d.js?v=4"></script>
 </body>
 </html>

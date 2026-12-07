@@ -250,63 +250,90 @@ async function initViewer() {
 }
 
 /* =========================================================
-   ABOUT: four stones (one per family) slowly turning
+   BREAK GAME: 4 stone blocks, click to shatter, reveal specs
    ========================================================= */
-async function initAbout() {
-  const canvas = document.getElementById("about-3d"); if (!canvas) return;
+async function initBreak() {
+  const canvas = document.getElementById("break-3d"); if (!canvas) return;
   const box = canvas.parentElement;
   const renderer = makeRenderer(canvas);
   const scene = new THREE.Scene();
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(new RoomEnvironment(), .03).texture;
-  const cam = new THREE.PerspectiveCamera(32, 1, .1, 60); cam.position.set(0, .4, 11);
-  const key = new THREE.DirectionalLight(0xfff1dc, 2.6); key.position.set(-4, 5, 7); scene.add(key);
-  const rim = new THREE.DirectionalLight(0xc8a46a, 2.0); rim.position.set(5, -2, -5); scene.add(rim);
-  scene.add(new THREE.AmbientLight(0xffffff, .22));
+  const cam = new THREE.PerspectiveCamera(32, 1, .1, 60); cam.position.set(0, .2, 14);
+  const key = new THREE.DirectionalLight(0xfff1dc, 2.8); key.position.set(-4, 6, 8); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xc8a46a, 2.4); rim.position.set(6, -2, -5); scene.add(rim);
+  scene.add(new THREE.AmbientLight(0xffffff, .2));
 
   const KEYS = ["statuario", "black-galaxy", "calacatta-quartz", "honey-onyx"];
-  const slabG = slabGeo(2.2, 2.8, .18);
-  const items = [];
   const maps = await Promise.all(KEYS.map((k) => tex(k, false)));
+
+  // each "block" is two half-slabs (left/right) that fly apart on click
+  function halfSlabGeo(w, h, d, side) {
+    const r = Math.min(w, h) * .03, s = new THREE.Shape();
+    const left = side === "L" ? -w / 2 : 0, right = side === "L" ? 0 : w / 2;
+    s.moveTo(left, -h / 2); s.lineTo(right, -h / 2); s.lineTo(right, h / 2); s.lineTo(left, h / 2); s.lineTo(left, -h / 2);
+    const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: d * .18, bevelSize: d * .18, bevelSegments: 3, curveSegments: 6 });
+    g.translate(0, 0, -d / 2);
+    const p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + w / 2) / w, (p.getY(i) + h / 2) / h);
+    uv.needsUpdate = true; g.computeVertexNormals();
+    return g;
+  }
+  const geoL = halfSlabGeo(2.6, 3.2, .4, "L"), geoR = halfSlabGeo(2.6, 3.2, .4, "R");
+
+  const blocks = [];
   KEYS.forEach((k, i) => {
-    const m = new THREE.Mesh(slabG, [stoneMat(maps[i]), edgeMat(maps[i])]);
-    const x = (i - 1.5) * 3.2;
-    m.position.set(x, 0, 0); m.rotation.set(-.08, .18, -.03);
-    m.userData = { k, baseX: x, baseY: 0, ph: i * 1.2, spin: 0, focus: 0 };
-    scene.add(m); items.push(m);
+    const x = (i - 1.5) * 3.4;
+    const mat = stoneMat(maps[i]);
+    const matE = edgeMat(maps[i]);
+    const left = new THREE.Mesh(geoL, [mat, matE]);
+    const right = new THREE.Mesh(geoR, [mat, matE]);
+    const group = new THREE.Group();
+    group.add(left); group.add(right);
+    group.position.set(x, 0, 0);
+    group.userData = { k, baseX: x, ph: i * 1.3, broken: 0, hover: 0 };
+    scene.add(group);
+    blocks.push({ group, left, right });
   });
 
-  // shadow pad
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(14, 3), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .4 }));
-  shadow.position.y = -2.1; shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(16, 3), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .42 }));
+  shadow.position.y = -2.4; shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
 
   let W = 1, H = 1;
   function size() {
     W = box.clientWidth; H = box.clientHeight; renderer.setSize(W, H, false); cam.aspect = W / H;
-    cam.position.z = W < 700 ? 15 : 11; cam.updateProjectionMatrix();
+    cam.position.z = W < 700 ? 19 : 14; cam.updateProjectionMatrix();
   }
   size(); addEventListener("resize", size);
 
-  // focus a stone
-  let focusIdx = 0, focusT = 0;
-  PX.aboutFocus = (k) => {
-    const n = KEYS.indexOf(k); if (n < 0) return;
-    focusIdx = n;
-    items.forEach((m, i) => { m.userData.focus = (i === n ? 1 : 0); });
-  };
-
-  // drag spin on the whole row
-  let drag = null, groupSpin = 0, groupVel = 0;
-  canvas.addEventListener("pointerdown", (e) => { drag = e.clientX; canvas.setPointerCapture(e.pointerId); });
+  // hover + click a block
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function pick(e) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    ray.setFromCamera(ndc, cam);
+    const hits = ray.intersectObjects(scene.children, true);
+    for (const h of hits) {
+      let o = h.object; while (o && !o.userData.k) o = o.parent;
+      if (o && o.userData.k) return o;
+    }
+    return null;
+  }
   canvas.addEventListener("pointermove", (e) => {
-    if (drag === null) return;
-    const d = e.clientX - drag; groupVel = d * .003; drag = e.clientX;
+    const h = pick(e);
+    blocks.forEach(({ group }) => { group.userData.hover = (h === group) ? 1 : 0; });
+    canvas.style.cursor = "none"; // custom hammer handles it
   });
-  canvas.addEventListener("pointerup", () => { drag = null; });
-  canvas.addEventListener("click", (e) => {
-    const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
-    const n = Math.max(0, Math.min(3, Math.floor(x * 4)));
-    const btn = document.querySelectorAll("#cells-list button")[n]; if (btn) btn.click();
+  canvas.addEventListener("pointerleave", () => {
+    blocks.forEach(({ group }) => { group.userData.hover = 0; });
+  });
+  canvas.addEventListener("pointerdown", (e) => {
+    const h = pick(e); if (!h) return;
+    h.userData.broken = 1;
+    if (PX.breakHit) PX.breakHit(h.userData.k);
+    // auto reset after 4s
+    clearTimeout(h.userData._t);
+    h.userData._t = setTimeout(() => { h.userData.broken = 0; }, 4000);
   });
 
   let vis = false;
@@ -317,18 +344,133 @@ async function initAbout() {
     (function f() {
       if (!vis) { running = false; return; }
       const t = clock.getElapsedTime();
-      groupSpin += groupVel; groupVel *= .93;
-      items.forEach((m, i) => {
-        const u = m.userData;
-        const scale = 1 + u.focus * .18;
-        m.scale.setScalar(scale + (m.scale.x - (scale)) * .85);
-        m.position.x = u.baseX + Math.sin(t * .3 + u.ph) * .06 + u.focus * (-u.baseX * .2);
-        m.position.y = u.baseY + Math.sin(t * .5 + u.ph) * .14 + u.focus * .2;
-        m.position.z = u.focus * 1.5;
-        m.rotation.x = -.08 + Math.sin(t * .35 + u.ph) * .05;
-        m.rotation.y = .18 + groupSpin + Math.sin(t * .22 + u.ph) * .25 + u.focus * .15;
-        m.rotation.z = -.03 + Math.sin(t * .4 + u.ph) * .03;
+      blocks.forEach(({ group, left, right }, i) => {
+        const u = group.userData;
+        // idle float
+        group.position.x = u.baseX + Math.sin(t * .3 + u.ph) * .05;
+        group.position.y = Math.sin(t * .55 + u.ph) * .12 + u.hover * .3;
+        const targetSpin = u.hover * .4;
+        group.rotation.y = group.rotation.y + ((Math.sin(t * .25 + u.ph) * .15 + targetSpin) - group.rotation.y) * .08;
+        group.rotation.x = Math.sin(t * .35 + u.ph) * .05 + u.hover * -.12;
+        // break apart
+        const bk = u.broken;
+        left.position.x = left.position.x + (-1.3 * bk - left.position.x) * .18;
+        right.position.x = right.position.x + (1.3 * bk - right.position.x) * .18;
+        left.rotation.z = left.rotation.z + (-.35 * bk - left.rotation.z) * .18;
+        right.rotation.z = right.rotation.z + (.35 * bk - right.rotation.z) * .18;
+        left.rotation.y = left.rotation.y + (-.6 * bk - left.rotation.y) * .18;
+        right.rotation.y = right.rotation.y + (.6 * bk - right.rotation.y) * .18;
       });
+      renderer.render(scene, cam);
+      requestAnimationFrame(f);
+    })();
+  }
+}
+
+/* =========================================================
+   SPEC FILLER: a small rotating chunk beside each stone's info
+   ========================================================= */
+async function initSpec() {
+  const canvas = document.getElementById("spec-3d"); if (!canvas) return;
+  const box = canvas.parentElement;
+  const renderer = makeRenderer(canvas);
+  const scene = new THREE.Scene();
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), .03).texture;
+  const cam = new THREE.PerspectiveCamera(32, 1, .1, 30); cam.position.set(0, 0, 7);
+  const key = new THREE.DirectionalLight(0xfff1dc, 2.4); key.position.set(-3, 4, 6); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xc8a46a, 1.8); rim.position.set(4, -1, -4); scene.add(rim);
+  scene.add(new THREE.AmbientLight(0xffffff, .2));
+
+  // irregular chunk: an icosahedron with jittered vertices for a rock shape
+  const geo = new THREE.IcosahedronGeometry(1.5, 2);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const n = (Math.sin(p.getX(i) * 4.1) + Math.cos(p.getY(i) * 3.3) + Math.sin(p.getZ(i) * 5.2)) * .12;
+    p.setXYZ(i, p.getX(i) * (1 + n), p.getY(i) * (1 + n), p.getZ(i) * (1 + n));
+  }
+  geo.computeVertexNormals();
+  // planar UVs top-down
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + 1.8) / 3.6, (p.getY(i) + 1.8) / 3.6);
+  uv.needsUpdate = true;
+
+  const mat = stoneMat(null, .32);
+  const chunk = new THREE.Mesh(geo, mat);
+  scene.add(chunk);
+
+  let curK = null;
+  PX.specStone = async (k) => {
+    if (k === curK) return; curK = k;
+    const t = await tex(k, false); if (!t) return;
+    mat.map = mat.bumpMap = t; mat.needsUpdate = true;
+  };
+
+  let W = 1, H = 1;
+  function size() { W = box.clientWidth; H = box.clientHeight; renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
+  size(); addEventListener("resize", size);
+
+  let vis = false;
+  new IntersectionObserver((e) => { vis = e[0].isIntersecting; if (vis) loop(); }).observe(box);
+  const clock = new THREE.Clock(); let running = false;
+  function loop() {
+    if (running) return; running = true;
+    (function f() {
+      if (!vis) { running = false; return; }
+      const t = clock.getElapsedTime();
+      chunk.rotation.y = t * .25;
+      chunk.rotation.x = Math.sin(t * .4) * .15;
+      chunk.position.y = Math.sin(t * .7) * .1;
+      renderer.render(scene, cam);
+      requestAnimationFrame(f);
+    })();
+  }
+}
+
+/* =========================================================
+   REVIEW STONE: changes per review, flips in
+   ========================================================= */
+async function initReviewStone() {
+  const canvas = document.getElementById("rev-3d"); if (!canvas) return;
+  const box = canvas.parentElement;
+  const renderer = makeRenderer(canvas);
+  const scene = new THREE.Scene();
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), .03).texture;
+  const cam = new THREE.PerspectiveCamera(32, 1, .1, 30); cam.position.set(0, 0, 6);
+  const key = new THREE.DirectionalLight(0xfff1dc, 2.4); key.position.set(-3, 4, 6); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xc8a46a, 2.0); rim.position.set(4, -1, -4); scene.add(rim);
+  scene.add(new THREE.AmbientLight(0xffffff, .22));
+
+  const slab = new THREE.Mesh(slabGeo(2.6, 3.2, .2), [stoneMat(null), edgeMat(null)]);
+  scene.add(slab);
+
+  let curK = null, flipIn = 0;
+  PX.revStone = async (k) => {
+    if (k === curK) return; curK = k;
+    const t = await tex(k, false); if (!t) return;
+    const mats = slab.material;
+    mats[0].map = mats[0].bumpMap = t; mats[0].needsUpdate = true;
+    mats[1].map = t; mats[1].needsUpdate = true;
+    flipIn = 1; // trigger flip animation
+  };
+
+  let W = 1, H = 1;
+  function size() { W = box.clientWidth; H = box.clientHeight; renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
+  size(); addEventListener("resize", size);
+
+  let vis = false;
+  new IntersectionObserver((e) => { vis = e[0].isIntersecting; if (vis) loop(); }).observe(box);
+  const clock = new THREE.Clock(); let running = false;
+  function loop() {
+    if (running) return; running = true;
+    (function f() {
+      if (!vis) { running = false; return; }
+      const t = clock.getElapsedTime();
+      flipIn *= .94;
+      slab.rotation.y = t * .3 + flipIn * Math.PI * 2;
+      slab.rotation.x = Math.sin(t * .4) * .1 - .1;
+      slab.position.y = Math.sin(t * .8) * .06;
       renderer.render(scene, cam);
       requestAnimationFrame(f);
     })();
@@ -338,7 +480,9 @@ async function initAbout() {
 if (glOK()) {
   initHero().catch((e) => { console.warn(e); if (PX.onReady) PX.onReady(); });
   initViewer().catch((e) => console.warn(e));
-  initAbout().catch((e) => console.warn(e));
+  initBreak().catch((e) => console.warn(e));
+  initSpec().catch((e) => console.warn(e));
+  initReviewStone().catch((e) => console.warn(e));
 } else {
   document.body.classList.add("no-gl");
   if (PX.onReady) PX.onReady();

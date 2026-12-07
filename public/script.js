@@ -127,21 +127,37 @@
   });
   ScrollTrigger.batch(".rv", { start: "top 90%", once: true, onEnter: function (els) { gsap.fromTo(els, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 1, stagger: .1, ease: "power3.out" }); } });
 
-  /* ---------- about 3D family selector ---------- */
-  var cellsList = $("#cells-list"), cellsTag = $("#cells-tag");
-  if (cellsList) {
-    $$("button", cellsList).forEach(function (b) {
-      b.addEventListener("click", function () {
-        $$("button", cellsList).forEach(function (x) { x.setAttribute("aria-selected", String(x === b)); x.classList.toggle("is-on", x === b); });
-        var k = b.dataset.k, s = STONES.filter(function (s) { return s.k === k; })[0];
-        if (s) cellsTag.textContent = s.name + " · " + s.fam;
-        if (PX.aboutFocus) PX.aboutFocus(k);
-      });
-    });
-    $$("button", cellsList)[0].classList.add("is-on");
+  /* ---------- break-the-stone game: custom hammer cursor + info card ---------- */
+  var breakSt = $(".break__stage"), bCursor = $("#break-cursor"), bCard = $("#break-card");
+  var STONE_SPECS = {
+    "statuario":        { hard: "3 / 10 Mohs", density: "2.7 g/cc", origin: "Carrara, Italy", porosity: "Low" },
+    "black-galaxy":     { hard: "6.5 / 10 Mohs", density: "2.8 g/cc", origin: "Andhra Pradesh", porosity: "Very low" },
+    "calacatta-quartz": { hard: "7 / 10 Mohs", density: "2.4 g/cc", origin: "Engineered", porosity: "None" },
+    "honey-onyx":       { hard: "7 / 10 Mohs", density: "2.5 g/cc", origin: "Pakistan / Iran", porosity: "Medium" }
+  };
+  PX.STONE_SPECS = STONE_SPECS;
+  function showBreakCard(k) {
+    var s = STONES.filter(function (x) { return x.k === k; })[0]; if (!s) return;
+    var sp = STONE_SPECS[k] || { hard: "—", density: "—", origin: "—", porosity: "—" };
+    $("#bc-fam").textContent = s.fam;
+    $("#bc-name").textContent = s.name;
+    $("#bc-dl").innerHTML = "<div><dt>Hardness</dt><dd>" + sp.hard + "</dd></div><div><dt>Density</dt><dd>" + sp.density + "</dd></div><div><dt>Origin</dt><dd>" + sp.origin + "</dd></div><div><dt>Porosity</dt><dd>" + sp.porosity + "</dd></div>";
+    bCard.classList.add("is-on");
+    clearTimeout(bCard._t); bCard._t = setTimeout(function () { bCard.classList.remove("is-on"); }, 4200);
   }
-  gsap.from(".cells__stage", { y: 60, opacity: 0, duration: 1.1, ease: "power3.out", scrollTrigger: { trigger: ".cells", start: "top 85%", once: true } });
-  gsap.from(".cells__list button", { x: 30, opacity: 0, duration: .8, stagger: .08, ease: "power3.out", scrollTrigger: { trigger: ".cells", start: "top 85%", once: true } });
+  PX.breakHit = showBreakCard;
+  if (breakSt && !touchy) {
+    breakSt.addEventListener("pointermove", function (e) {
+      bCursor.style.left = e.clientX + "px"; bCursor.style.top = e.clientY + "px";
+      bCursor.classList.add("is-on");
+    });
+    breakSt.addEventListener("pointerleave", function () { bCursor.classList.remove("is-on"); });
+    breakSt.addEventListener("pointerdown", function () {
+      bCursor.classList.add("is-hit"); setTimeout(function () { bCursor.classList.remove("is-hit"); }, 260);
+    });
+  }
+  gsap.from(".break__head > *", { y: 30, opacity: 0, duration: 1, stagger: .12, ease: "power3.out", scrollTrigger: { trigger: ".break", start: "top 85%", once: true } });
+  gsap.from(".break__stage", { opacity: 0, duration: 1.2, ease: "power3.out", scrollTrigger: { trigger: ".break", start: "top 85%", once: true } });
 
   /* ---------- collection ---------- */
   var sph = $("#spheres"), cur = -1;
@@ -165,16 +181,22 @@
     } });
     var sel = $("#f-stone"); if (sel) sel.value = s.fam === "Onyx" ? "Onyx" : s.fam;
     if (PX.viewerSet) PX.viewerSet(s.k);
+    if (PX.specStone) PX.specStone(s.k);
   }
   PX.setStone = setStone;
   setStone(0);
   $$("#coll-filters button").forEach(function (b) {
     b.addEventListener("click", function () {
-      var f = b.dataset.f;
-      $$("#coll-filters button").forEach(function (x) { x.setAttribute("aria-selected", String(x === b)); });
+      var f = b.dataset.f, wasOn = b.getAttribute("aria-selected") === "true";
+      $$("#coll-filters button").forEach(function (x) { x.setAttribute("aria-selected", "false"); });
+      if (wasOn) { // click again to clear filter
+        balls.forEach(function (li) { li.classList.remove("is-dim"); });
+        return;
+      }
+      b.setAttribute("aria-selected", "true");
       var first = -1;
-      balls.forEach(function (li, k) { var on = f === "all" || li.dataset.fam === f; li.classList.toggle("is-dim", !on); if (on && first < 0) first = k; });
-      if (first >= 0 && (f !== "all") && balls[cur].classList.contains("is-dim")) setStone(first);
+      balls.forEach(function (li, k) { var on = li.dataset.fam === f; li.classList.toggle("is-dim", !on); if (on && first < 0) first = k; });
+      if (first >= 0 && balls[cur].classList.contains("is-dim")) setStone(first);
     });
   });
   gsap.from(".spheres li", { y: 60, opacity: 0, duration: 1, stagger: .06, ease: "power3.out", scrollTrigger: { trigger: ".spheres", start: "top 92%", once: true } });
@@ -198,7 +220,7 @@
     ["Bathrooms & vanities","Vanity tops, shower walls and floors in stone that handles water every day.",                     "verde",        px("6587859",  1600)],
     ["Staircases",          "Treads and risers cut to the step, with bullnose or chamfered edges.",                            "kashmir-white",px("13821521", 1600)],
     ["Wall cladding",       "Feature walls, TV walls and facades in book-matched slabs.",                                      "portoro",      px("6957081",  1600)],
-    ["Sink installation",   "Undermount and top-mount sinks fitted into the counter we install.",                              "tan-brown",    px("8647068",  1600)]
+    ["Sink installation",   "Undermount and top-mount sinks fitted into the counter we install.",                              "tan-brown",    px("7515855",  1600)]
   ];
   var track = $("#apps-track");
   track.innerHTML = APPS.map(function (a, i) {
@@ -249,7 +271,7 @@
     gsap.ticker.add(function (t, dt) {
       if (paused || !yard.isConnected) return;
       var rect = yard.getBoundingClientRect(); if (rect.top > innerHeight || rect.bottom < 0) return;
-      yx -= 0.4 * dt / 16; var half = ym / 2; if (yx <= -half) yx += half;
+      yx -= 1.2 * dt / 16; var half = ym / 2; if (yx <= -half) yx += half;
       yard.style.transform = "translate3d(" + yx + "px,0,0)";
     });
     // double the cards so the loop is seamless
@@ -293,6 +315,8 @@
     qi = (n + qs.length) % qs.length;
     qs.forEach(function (q, i) { q.classList.toggle("is-on", i === qi); });
     bars.forEach(function (b, i) { var f = b.firstChild; gsap.killTweensOf(f); gsap.set(f, { scaleX: i < qi ? 1 : 0 }); });
+    var stoneK = qs[qi].getAttribute("data-stone");
+    if (stoneK && PX.revStone) PX.revStone(stoneK);
     qt = gsap.fromTo(bars[qi].firstChild, { scaleX: 0 }, { scaleX: 1, duration: 5.5, ease: "none", onComplete: function () { showQ(qi + 1); } });
   }
   bars.forEach(function (b, i) { b.addEventListener("click", function () { showQ(i); }); });
